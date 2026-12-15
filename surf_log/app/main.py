@@ -15,7 +15,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import db, ha, matching, openmeteo as om
+from . import db, ha, matching, openmeteo as om, spots as spotlib
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("surf")
@@ -56,7 +56,7 @@ class SessionPatch(BaseModel):
 # ---------------------------------------------------------------- helpers
 
 _forecast_cache: dict[int, tuple[float, dict]] = {}
-FORECAST_TTL = 3600
+FORECAST_TTL = 3 * 3600  # Open-Meteo schonen (24 Spots)
 
 
 def _spot(spot_id: int) -> dict[str, Any]:
@@ -98,6 +98,9 @@ async def scored_forecast(spot: dict[str, Any], force: bool = False) -> dict[str
     data = await _forecast(spot, force)
     scored = matching.score_hours(data["hourly"], _sessions_for(spot["id"]),
                                   good_rating=int(opts["good_rating"]))
+    prof = spotlib.profile(spot)
+    for h in scored:
+        h["potential"] = spotlib.rule_score(h, prof)
     day = matching.daylight_filter(scored, data["daylight"])
     wins = matching.windows(day, float(opts["similarity_threshold"]), int(opts["min_window_hours"]))
     return {"spot": spot, "hourly": scored, "daylight": data["daylight"], "windows": wins}
@@ -176,9 +179,10 @@ async def scheduler() -> None:
     while True:
         try:
             opts = ha.options()
-            alerts = await collect_alerts(force=True)
+            alert_now = om.now_local().hour == int(opts["alert_hour"])
+            alerts = await collect_alerts(force=alert_now)
             await publish_sensors(alerts)
-            if om.now_local().hour == int(opts["alert_hour"]):
+            if alert_now:
                 sent = await notify_new(alerts)
                 log.info("Alert-Check: %d Fenster, %d Pushes", len(alerts), len(sent))
         except Exception:  # noqa: BLE001
@@ -191,6 +195,7 @@ async def scheduler() -> None:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     db.init()
+    spotlib.seed()
     task = asyncio.create_task(scheduler())
     yield
     task.cancel()
@@ -202,8 +207,12 @@ app = FastAPI(title="Surf-Log", lifespan=lifespan)
 
 @app.get("/api/spots")
 def list_spots():
-    return db.rows("SELECT p.*, COUNT(s.id) AS sessions, ROUND(AVG(s.rating), 1) AS avg_rating "
-                   "FROM spots p LEFT JOIN sessions s ON s.spot_id = p.id GROUP BY p.id ORDER BY p.name")
+    out = db.rows("SELECT p.*, COUNT(s.id) AS sessions, ROUND(AVG(s.rating), 1) AS avg_rating "
+                  "FROM spots p LEFT JOIN sessions s ON s.spot_id = p.id GROUP BY p.id ORDER BY p.region DESC, p.name")
+    for o in out:
+        o["profile"] = spotlib.profile(o)
+        o.pop("profile_json", None)
+    return out
 
 
 @app.post("/api/spots", status_code=201)

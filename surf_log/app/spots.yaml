@@ -1,0 +1,512 @@
+# Surfspots Nord- und Ostsee – Konfiguration für die HA-Surf-App
+# Stand: 2026-12-15 (Erstversion, Recherche + Erfahrungswerte)
+#
+# Konventionen
+#   Richtungen in Grad, "woher" (meteorologisch): 270 = aus West.
+#   Bereiche [von, bis] laufen im Uhrzeigersinn, z.B. [300, 30] = NW über N bis NNO.
+#   facing        = Blickrichtung vom Strand aufs Meer
+#   swell_dir     = Dünungs-/Windseerichtung, bei der der Spot läuft
+#   wind_offshore = ablandig (ideal, glatt)
+#   wind_ok       = sideshore / schwach auflandig noch fahrbar
+#   tide          = nur Nordsee relevant: low | mid | high | all (Ostsee: none)
+#   min_wave_m / min_period_s = grobe Untergrenzen, ab wann es lohnt
+#   coords        = ungefähre Strandposition (±300 m), vor Ort prüfen
+#   confidence    = high | medium | low (wie sicher die Parameter sind)
+#   drive_min_from_hamburg = grobe Fahrzeit ab Hamburg in Minuten, Inseln inkl. Autozug/Fähre
+#
+# Grundregel Ostsee: Es gibt kaum echte Dünung, nur Windsee. Wellen entstehen bei
+# starkem auflandigem Wind (meist 5-7 Bft) und sind am besten, wenn der Wind danach
+# abflaut oder auf ablandig dreht ("Nachlauf"). Die App sollte daher auch
+# Windrichtung/-stärke der letzten 6-24 h bewerten, nicht nur die aktuelle Welle.
+#
+# Grundregel Nordsee: Lange Strände mit Sandbänken und Buhnen. Nordwest-Dünung
+# aus Sturmtiefs über der Nordsee, Periode oft nur 6-9 s. Ab 8 s wird es deutlich
+# besser. Tide verändert die Sandbänke stark; Strömung an Buhnen (Rip) beachten.
+
+defaults:
+  min_wave_m: 0.6
+  min_period_s: 5
+  max_wind_kmh: 30          # darüber selbst bei Offshore meist zu wild
+
+spots:
+  # ---------------------------------------------------------------- NORDSEE
+  - id: sylt_brandenburger
+    name: Westerland – Brandenburger Strand (Sylt)
+    region: nordsee_nordfriesland
+    drive_min_from_hamburg: 210
+    lat: 54.906
+    lon: 8.300
+    facing: 280
+    swell_dir: [250, 340]
+    wind_offshore: [45, 135]
+    wind_ok: [0, 180]
+    tide: mid
+    min_wave_m: 0.6
+    min_period_s: 6
+    bottom: sand, Buhnen
+    level: alle (Surfschulen vor Ort)
+    hazards: Rip-Strömungen an den Buhnen, im Sommer Badezonen
+    parking: Parkhäuser Westerland, kurzer Fußweg
+    confidence: high
+    notes: Bekanntester deutscher Wellenspot, viele Surfer. Buhnen formen Peaks.
+
+  - id: sylt_wenningstedt
+    name: Wenningstedt (Sylt)
+    region: nordsee_nordfriesland
+    drive_min_from_hamburg: 215
+    lat: 54.940
+    lon: 8.322
+    facing: 280
+    swell_dir: [250, 340]
+    wind_offshore: [45, 135]
+    wind_ok: [0, 180]
+    tide: mid
+    min_wave_m: 0.6
+    min_period_s: 6
+    bottom: sand
+    level: alle
+    hazards: Strömung
+    parking: Parkplätze am Dorfteich / Strandübergang
+    confidence: medium
+    notes: Ausweichspot zu Westerland, oft weniger voll.
+
+  - id: sylt_kampen
+    name: Kampen / Buhne 16 (Sylt)
+    region: nordsee_nordfriesland
+    drive_min_from_hamburg: 215
+    lat: 54.960
+    lon: 8.338
+    facing: 285
+    swell_dir: [255, 345]
+    wind_offshore: [45, 135]
+    wind_ok: [0, 180]
+    tide: mid-high
+    min_wave_m: 0.7
+    min_period_s: 6
+    bottom: sand, Buhne
+    level: fortgeschritten
+    hazards: Strömung, kein Rettungsdienst außerhalb der Saison
+    parking: Parkplatz Buhne 16 (kostenpflichtig)
+    confidence: medium
+    notes: Exponierter, bekommt etwas mehr Welle als Westerland.
+
+  - id: spo_ording
+    name: St. Peter-Ording – Ording
+    region: nordsee_dithmarschen_eiderstedt
+    drive_min_from_hamburg: 120
+    lat: 54.330
+    lon: 8.590
+    facing: 270
+    swell_dir: [240, 330]
+    wind_offshore: [45, 135]
+    wind_ok: [0, 170]
+    tide: high
+    min_wave_m: 0.8
+    min_period_s: 6
+    bottom: sand, sehr flach, weite Sandbänke
+    level: Anfänger bis Mittel
+    hazards: weite Wege bei Niedrigwasser, auflaufendes Wasser in Prielen
+    parking: Strandparkplatz Ording (auf dem Sand, Gebühr)
+    confidence: medium
+    notes: Welle bricht weit draußen und verliert Kraft. Rund um Hochwasser am besten.
+
+  - id: norderney_nordbad
+    name: Norderney – Nordbad / Januskopf
+    region: nordsee_ostfriesland
+    drive_min_from_hamburg: 240
+    lat: 53.711
+    lon: 7.145
+    facing: 330
+    swell_dir: [280, 20]
+    wind_offshore: [110, 200]
+    wind_ok: [80, 240]
+    tide: mid-high
+    min_wave_m: 0.6
+    min_period_s: 6
+    bottom: sand, Buhnen
+    level: alle (Surfschule am Nordbad)
+    hazards: Strömung an Buhnen und Seegatt
+    parking: Insel, Fähre ab Norddeich; Rad vom Hafen
+    confidence: medium
+    notes: Beste ostfriesische Welle. Bei SW-Wind glatt, braucht NW-Dünung.
+
+  - id: norderney_weisse_duene
+    name: Norderney – Weiße Düne
+    region: nordsee_ostfriesland
+    drive_min_from_hamburg: 245
+    lat: 53.720
+    lon: 7.205
+    facing: 350
+    swell_dir: [290, 30]
+    wind_offshore: [130, 220]
+    wind_ok: [90, 260]
+    tide: mid-high
+    min_wave_m: 0.6
+    min_period_s: 6
+    bottom: sand
+    level: alle
+    hazards: Strömung
+    parking: Rad/Bus ab Ort
+    confidence: medium
+    notes: Ohne Buhnen, offener Sandstrand. Alternative bei vollem Nordbad.
+
+  - id: borkum_nordstrand
+    name: Borkum – Nordstrand / Nordbad
+    region: nordsee_ostfriesland
+    drive_min_from_hamburg: 300
+    lat: 53.594
+    lon: 6.665
+    facing: 300
+    swell_dir: [260, 350]
+    wind_offshore: [80, 170]
+    wind_ok: [40, 200]
+    tide: mid
+    min_wave_m: 0.6
+    min_period_s: 6
+    bottom: sand, Buhnen
+    level: alle
+    hazards: Strömung an Buhnen
+    parking: Insel, Fähre ab Emden/Eemshaven
+    confidence: low
+    notes: Westlichster Spot, bekommt W-Dünung früher als Norderney. Parameter prüfen.
+
+  - id: langeoog_hauptstrand
+    name: Langeoog – Hauptbadestrand
+    region: nordsee_ostfriesland
+    drive_min_from_hamburg: 225
+    lat: 53.756
+    lon: 7.480
+    facing: 345
+    swell_dir: [290, 30]
+    wind_offshore: [120, 210]
+    wind_ok: [90, 250]
+    tide: mid-high
+    min_wave_m: 0.7
+    min_period_s: 6
+    bottom: sand
+    level: alle
+    hazards: Strömung
+    parking: Insel, autofrei, Fähre ab Bensersiel
+    confidence: low
+    notes: Selten gesurft, eher Ausweichspot. Parameter prüfen.
+
+  # ----------------------------------------------------------------- OSTSEE
+  - id: kiel_falckenstein
+    name: Kiel – Falckensteiner Strand
+    region: ostsee_kieler_bucht
+    drive_min_from_hamburg: 75
+    lat: 54.403
+    lon: 10.190
+    facing: 60
+    swell_dir: [20, 100]
+    wind_offshore: [200, 290]
+    wind_ok: [160, 330]
+    tide: none
+    min_wave_m: 0.6
+    min_period_s: 4
+    bottom: sand, Steine
+    level: Mittel
+    hazards: Steine, Schiffsverkehr Förde
+    parking: Parkplatz Falckenstein
+    confidence: low
+    notes: Läuft nur bei kräftigem NO/O. Stadtnah, kurzes Fenster.
+
+  - id: schoenberg_kalifornien
+    name: Schönberger Strand – Kalifornien
+    region: ostsee_kieler_bucht
+    drive_min_from_hamburg: 90
+    lat: 54.423
+    lon: 10.378
+    facing: 10
+    swell_dir: [300, 70]
+    wind_offshore: [150, 240]
+    wind_ok: [90, 270]
+    tide: none
+    min_wave_m: 0.6
+    min_period_s: 4
+    bottom: sand, vereinzelt Steine
+    level: alle
+    hazards: Buhnen, Steine
+    parking: Parkplätze an der Strandstraße (Gebühr)
+    confidence: medium
+    notes: Klassischer Kieler-Bucht-Spot. Bei NW-N Wind, am besten bei Drehung auf W.
+
+  - id: schoenberg_brasilien
+    name: Schönberger Strand – Brasilien
+    region: ostsee_kieler_bucht
+    drive_min_from_hamburg: 90
+    lat: 54.418
+    lon: 10.410
+    facing: 15
+    swell_dir: [300, 70]
+    wind_offshore: [150, 240]
+    wind_ok: [90, 270]
+    tide: none
+    min_wave_m: 0.6
+    min_period_s: 4
+    bottom: sand
+    level: alle
+    hazards: Buhnen
+    parking: Parkplatz Brasilien (Gebühr)
+    confidence: medium
+    notes: Direkt neben Kalifornien, gleiche Bedingungen, oft Wind- und Kitesurfer.
+
+  - id: hohwacht
+    name: Hohwacht
+    region: ostsee_hohwachter_bucht
+    drive_min_from_hamburg: 90
+    lat: 54.320
+    lon: 10.678
+    facing: 20
+    swell_dir: [310, 80]
+    wind_offshore: [160, 250]
+    wind_ok: [100, 280]
+    tide: none
+    min_wave_m: 0.6
+    min_period_s: 4
+    bottom: sand, Steine
+    level: Mittel
+    hazards: Steinfelder
+    parking: Ortsparkplätze
+    confidence: low
+    notes: Offen nach N-NO, kann bei NO-Starkwind gut werden.
+
+  - id: weissenhaeuser_strand
+    name: Weissenhäuser Strand
+    region: ostsee_hohwachter_bucht
+    drive_min_from_hamburg: 85
+    lat: 54.305
+    lon: 10.810
+    facing: 345
+    swell_dir: [290, 50]
+    wind_offshore: [120, 210]
+    wind_ok: [80, 260]
+    tide: none
+    min_wave_m: 0.6
+    min_period_s: 4
+    bottom: sand, Steine
+    level: alle
+    hazards: Steine im Wasser, Steilküste nebenan
+    parking: Parkplatz Ferienpark (Gebühr)
+    confidence: medium
+    notes: Einer der zuverlässigsten Ostsee-Wellenspots bei NW-N-Wind.
+
+  - id: fehmarn_suedstrand
+    name: Fehmarn – Südstrand (Burgtiefe)
+    region: ostsee_fehmarn
+    drive_min_from_hamburg: 90
+    lat: 54.410
+    lon: 11.195
+    facing: 170
+    swell_dir: [110, 230]
+    wind_offshore: [320, 40]
+    wind_ok: [270, 80]
+    tide: none
+    min_wave_m: 0.6
+    min_period_s: 4
+    bottom: sand
+    level: alle
+    hazards: Badezonen im Sommer
+    parking: Großparkplatz Südstrand
+    confidence: low
+    notes: Für S-SO-Starkwind, wenn die Nordseiten flach sind.
+
+  - id: dahme
+    name: Dahme
+    region: ostsee_luebecker_bucht
+    drive_min_from_hamburg: 80
+    lat: 54.220
+    lon: 11.085
+    facing: 90
+    swell_dir: [30, 140]
+    wind_offshore: [230, 320]
+    wind_ok: [190, 350]
+    tide: none
+    min_wave_m: 0.6
+    min_period_s: 4
+    bottom: sand, Buhnen
+    level: alle
+    hazards: Buhnen
+    parking: Strandparkplätze
+    confidence: low
+    notes: Läuft bei NO-O. Ausweichspot zu Brodten.
+
+  - id: brodtener_ufer
+    name: Brodtener Ufer / Niendorf
+    region: ostsee_luebecker_bucht
+    drive_min_from_hamburg: 55
+    lat: 53.983
+    lon: 10.873
+    facing: 50
+    swell_dir: [10, 100]
+    wind_offshore: [190, 280]
+    wind_ok: [150, 310]
+    tide: none
+    min_wave_m: 0.6
+    min_period_s: 4
+    bottom: Steine, Sand, Steilküste
+    level: fortgeschritten
+    hazards: Steine, Steilküste (Abbruchgefahr), langer Fußweg
+    parking: Hermannshöhe oder Niendorf Hafen
+    confidence: medium
+    notes: Gute Lübecker-Bucht-Welle bei NO-Starkwind, Steinriff gibt definierte Peaks.
+
+  - id: boltenhagen
+    name: Boltenhagen
+    region: ostsee_mecklenburg
+    drive_min_from_hamburg: 80
+    lat: 53.990
+    lon: 11.200
+    facing: 20
+    swell_dir: [320, 70]
+    wind_offshore: [160, 250]
+    wind_ok: [110, 280]
+    tide: none
+    min_wave_m: 0.6
+    min_period_s: 4
+    bottom: sand
+    level: alle
+    hazards: Buhnen
+    parking: Ortsparkplätze
+    confidence: low
+    notes: Bei N-NO Wind, eher selten gut.
+
+  - id: kuehlungsborn
+    name: Kühlungsborn
+    region: ostsee_mecklenburg
+    drive_min_from_hamburg: 120
+    lat: 54.150
+    lon: 11.750
+    facing: 355
+    swell_dir: [290, 50]
+    wind_offshore: [130, 220]
+    wind_ok: [90, 260]
+    tide: none
+    min_wave_m: 0.6
+    min_period_s: 4
+    bottom: sand, Buhnen
+    level: alle
+    hazards: Buhnen
+    parking: Ortsparkplätze
+    confidence: low
+    notes: Breiter Sandstrand mit Buhnenfeldern.
+
+  - id: nienhagen
+    name: Nienhagen (Gespensterwald)
+    region: ostsee_mecklenburg
+    drive_min_from_hamburg: 130
+    lat: 54.165
+    lon: 11.940
+    facing: 340
+    swell_dir: [280, 40]
+    wind_offshore: [120, 210]
+    wind_ok: [80, 250]
+    tide: none
+    min_wave_m: 0.6
+    min_period_s: 4
+    bottom: Steine, Sand
+    level: fortgeschritten
+    hazards: Steine, Steilküste
+    parking: Parkplatz Gespensterwald
+    confidence: medium
+    notes: Bekannter Rostocker Spot, Steingrund sorgt für sauberere Wellen.
+
+  - id: warnemuende
+    name: Warnemünde – Westmole / Hohe Düne
+    region: ostsee_mecklenburg
+    drive_min_from_hamburg: 135
+    lat: 54.183
+    lon: 12.080
+    facing: 330
+    swell_dir: [270, 30]
+    wind_offshore: [110, 200]
+    wind_ok: [70, 240]
+    tide: none
+    min_wave_m: 0.6
+    min_period_s: 4
+    bottom: sand
+    level: alle
+    hazards: Mole, Schiffsverkehr, Badezonen
+    parking: Parkhäuser Warnemünde
+    confidence: medium
+    notes: Mole bietet etwas Schutz vor W-Wind; beliebter Spot bei Weststurm-Nachlauf.
+
+  - id: darss_weststrand
+    name: Darß – Weststrand / Ahrenshoop
+    region: ostsee_fischland_darss
+    drive_min_from_hamburg: 170
+    lat: 54.400
+    lon: 12.420
+    facing: 280
+    swell_dir: [230, 330]
+    wind_offshore: [50, 140]
+    wind_ok: [10, 180]
+    tide: none
+    min_wave_m: 0.6
+    min_period_s: 4
+    bottom: sand
+    level: alle
+    hazards: Strömung, abgelegene Strandabschnitte
+    parking: Ahrenshoop Ortsparkplätze
+    confidence: low
+    notes: Einer der wenigen westwärts offenen Ostseespots, läuft bei W-Sturm.
+
+  - id: ruegen_dranske
+    name: Rügen – Dranske / Bakenberg
+    region: ostsee_ruegen
+    drive_min_from_hamburg: 210
+    lat: 54.630
+    lon: 13.230
+    facing: 300
+    swell_dir: [250, 350]
+    wind_offshore: [70, 160]
+    wind_ok: [30, 200]
+    tide: none
+    min_wave_m: 0.6
+    min_period_s: 4
+    bottom: sand, Steine
+    level: Mittel
+    hazards: Steine
+    parking: Parkplatz Bakenberg
+    confidence: low
+    notes: Offen nach NW, bekommt bei W-NW-Sturm mit die größten Ostseewellen.
+
+  - id: ruegen_prora
+    name: Rügen – Prora
+    region: ostsee_ruegen
+    drive_min_from_hamburg: 200
+    lat: 54.440
+    lon: 13.570
+    facing: 100
+    swell_dir: [30, 150]
+    wind_offshore: [230, 320]
+    wind_ok: [190, 350]
+    tide: none
+    min_wave_m: 0.6
+    min_period_s: 4
+    bottom: sand
+    level: alle
+    hazards: wenig
+    parking: Großparkplätze Prora
+    confidence: low
+    notes: Für NO-O-Starkwind, langer Sandstrand.
+
+  - id: usedom_koserow
+    name: Usedom – Koserow / Zempin
+    region: ostsee_usedom
+    drive_min_from_hamburg: 220
+    lat: 54.060
+    lon: 14.000
+    facing: 30
+    swell_dir: [330, 90]
+    wind_offshore: [170, 260]
+    wind_ok: [120, 290]
+    tide: none
+    min_wave_m: 0.6
+    min_period_s: 4
+    bottom: sand
+    level: alle
+    hazards: Buhnen
+    parking: Ortsparkplätze
+    confidence: low
+    notes: Läuft bei N-NO. Lange Anfahrt aus dem Westen.

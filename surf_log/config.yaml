@@ -1,5 +1,5 @@
 name: Surf-Log
-version: "0.1.0"
+version: "0.2.0"
 slug: surf_log
 description: Surf-Sessions loggen, bewerten und bei ähnlichen Bedingungen benachrichtigt werden
 url: https://github.com/simonjuergens1/surf-log

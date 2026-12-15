@@ -10,6 +10,7 @@ Persönliches Surf-Logbuch als Home-Assistant-App (später auch als eigene Websi
   schlechten Session (≤2★), wird der Wert gedämpft.
 - **Push**: Täglich zur `alert_hour` gibt es eine Benachrichtigung pro Spot und Tag mit passendem Fenster.
 - **HA-Sensoren**: `sensor.surf_alerts` (Fenster als Attribut) und `sensor.surf_sessions`.
+- **24 Spots** aus der Recherche (Nord- + Ostsee) werden beim ersten Start angelegt, inkl. Profil (Swell-Richtung, ablandiger Wind, Mindesthöhe/-periode) für einen „Potenzial“-Wert je Stunde.
 - **UI**: eigene Seite in der HA-Seitenleiste („Surf“), mobil optimiert.
 
 ## Installation (Home Assistant)

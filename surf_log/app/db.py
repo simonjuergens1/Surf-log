@@ -20,6 +20,9 @@ CREATE TABLE IF NOT EXISTS spots (
     lon         REAL NOT NULL,
     region      TEXT,              -- z. B. Nordsee / Ostsee
     notes       TEXT,
+    slug        TEXT UNIQUE,       -- id aus spots.yaml
+    drive_min   INTEGER,           -- Fahrzeit ab Hamburg
+    profile_json TEXT,             -- swell_dir, wind_offshore, wind_ok, min_wave_m, ...
     active      INTEGER NOT NULL DEFAULT 1,
     created_at  TEXT NOT NULL DEFAULT (datetime('now'))
 );

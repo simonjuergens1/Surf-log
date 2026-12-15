@@ -87,7 +87,7 @@
     <div class="card">
       <label>Spot</label><select id="fc-spot"></select>
       <div class="scroll"><table id="fc-table"></table></div>
-      <p class="muted">Ähnlichkeit = wie sehr die Stunde deinen Sessions ab 4★ an diesem Spot gleicht. Daten: Open-Meteo.com (DWD, ECMWF, Météo-France), CC BY 4.0.</p>
+      <p class="muted">Potenzial = passt die Vorhersage zum Spot-Profil (Swell-Richtung, Höhe, Periode, Wind ablandig). Ähnlichkeit = wie sehr die Stunde deinen Sessions ab 4★ an diesem Spot gleicht; nur sie löst Pushes aus. Daten: Open-Meteo.com (DWD, ECMWF, Météo-France), CC BY 4.0.</p>
     </div>
   </section>
 
@@ -144,7 +144,9 @@ const renderStars = () => { $('#f-stars').innerHTML = [1,2,3,4,5].map(i => `<but
 
 async function loadSpots() {
   spots = await api('spots');
-  const opts = spots.filter(s => s.active).map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+  const regions = [...new Set(spots.filter(s => s.active).map(s => s.region || 'Sonstige'))];
+  const opts = regions.map(r => `<optgroup label="${r}">` + spots.filter(s => s.active && (s.region || 'Sonstige') === r)
+    .map(s => `<option value="${s.id}">${s.name}</option>`).join('') + '</optgroup>').join('');
   $('#f-spot').innerHTML = opts || '<option value="">Erst Spot anlegen →</option>';
   $('#fc-spot').innerHTML = opts;
   $('#b-spot').innerHTML = '<option value="">Alle</option>' + spots.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
@@ -219,13 +221,13 @@ async function loadSpotForecast() {
     const f = await api(`forecast/${id}`);
     let day = '';
     const rows = f.hourly.filter(h => +h.time.slice(11, 13) % 3 === 0 && +h.time.slice(11,13) >= 6 && +h.time.slice(11,13) <= 21).map(h => {
-      const d = h.time.slice(0, 10); const head = d !== day ? (day = d, `<tr><th colspan="7">${fmtDT(h.time).slice(0, -6)}</th></tr>`) : '';
+      const d = h.time.slice(0, 10); const head = d !== day ? (day = d, `<tr><th colspan="8">${fmtDT(h.time).slice(0, -6)}</th></tr>`) : '';
       const sc = Math.round((h.score || 0) * 100);
       return head + `<tr><td>${h.time.slice(11, 16)}</td><td>${n(h.wave_height)} m</td><td>${n(h.wave_period,0)} s</td><td>${dirTxt(h.wave_direction)} ${arrow(h.wave_direction)}</td>
         <td>${n(h.wind_speed,0)} kn</td><td>${dirTxt(h.wind_direction)} ${arrow(h.wind_direction)}</td>
-        <td><span class="bar" style="width:${sc * 0.5}px;background:${sc >= 65 ? 'var(--good)' : 'var(--acc)'}"></span> ${sc}%</td></tr>`;
+        <td>${h.potential == null ? '–' : Math.round(h.potential * 100) + '%'}</td><td><span class="bar" style="width:${sc * 0.5}px;background:${sc >= 65 ? 'var(--good)' : 'var(--acc)'}"></span> ${sc}%</td></tr>`;
     }).join('');
-    $('#fc-table').innerHTML = `<tr><th>Zeit</th><th>Welle</th><th>Periode</th><th>Richtung</th><th>Wind</th><th>aus</th><th>Ähnlichk.</th></tr>` + rows;
+    $('#fc-table').innerHTML = `<tr><th>Zeit</th><th>Welle</th><th>Periode</th><th>Richtung</th><th>Wind</th><th>aus</th><th>Potenzial</th><th>Ähnlichk.</th></tr>` + rows;
   } catch (e) { $('#fc-table').innerHTML = `<tr><td>Fehler: ${e.message}</td></tr>`; }
 }
 $('#fc-spot').onchange = loadSpotForecast;
@@ -233,7 +235,7 @@ $('#fc-check').onclick = async () => { const r = await api('check?notify=true', 
 
 function renderSpots() {
   $('#s-list').innerHTML = spots.map(s => `<div class="card"><div class="sess-head"><b>${s.name}</b><span class="muted">${s.region || ''}${s.active ? '' : ' · inaktiv'}</span></div>
-    <div class="muted">${s.lat}, ${s.lon} · ${s.sessions} Sessions · Ø ${s.avg_rating ?? '–'}★</div>${s.notes ? `<div>${s.notes}</div>` : ''}
+    <div class="muted">${s.drive_min ? '🚗 ~' + Math.round(s.drive_min / 6) / 10 + ' h · ' : ''}${s.profile?.swell_dir ? 'Swell ' + dirTxt(s.profile.swell_dir[0]) + '–' + dirTxt(s.profile.swell_dir[1]) + ' · ablandig ' + dirTxt(s.profile.wind_offshore[0]) + '–' + dirTxt(s.profile.wind_offshore[1]) + ' · ' : ''}${s.sessions} Sessions · Ø ${s.avg_rating ?? '–'}★</div>${s.notes ? `<div>${s.notes}</div>` : ''}
     <p><button data-edit="${s.id}">Bearbeiten</button></p></div>`).join('');
   $('#s-list').querySelectorAll('[data-edit]').forEach(b => b.onclick = () => {
     const s = spots.find(x => x.id == b.dataset.edit);
