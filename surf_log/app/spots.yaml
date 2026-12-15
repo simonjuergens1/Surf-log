@@ -510,3 +510,205 @@ spots:
     parking: Ortsparkplätze
     confidence: low
     notes: Läuft bei N-NO. Lange Anfahrt aus dem Westen.
+
+  # ---------------------------------------------------------------- SIMONS FAVORITEN (ergänzt 2026-12-15)
+  # Positionen grob (±500 m) – in der App auf der Karte prüfen und ggf. verschieben.
+  - id: poel_timmendorf
+    name: Timmendorf (Poel)
+    region: ostsee_wismarer_bucht
+    country: DE
+    lat: 53.993
+    lon: 11.374
+    facing: 260
+    swell_dir: [220, 320]
+    wind_offshore: [40, 130]
+    wind_ok: [0, 180]
+    tide: none
+    min_wave_m: 0.5
+    min_period_s: 4
+    confidence: low
+    notes: Ostsee-Windsee bei starkem W–NW-Wind, Strand am Hafen Timmendorf.
+
+  - id: dazendorf
+    name: Dazendorf
+    region: ostsee_hohwachter_bucht
+    country: DE
+    lat: 54.370
+    lon: 10.920
+    facing: 340
+    swell_dir: [290, 50]
+    wind_offshore: [110, 200]
+    wind_ok: [60, 250]
+    tide: none
+    min_wave_m: 0.5
+    min_period_s: 4
+    confidence: medium
+    notes: Exponierter Beachbreak, Lefts und Rights, läuft nur mit Windsee aus NNW (surf-forecast.com).
+
+  - id: lippe
+    name: Lippe (Hohwachter Bucht)
+    region: ostsee_hohwachter_bucht
+    country: DE
+    lat: 54.337
+    lon: 10.649
+    facing: 20
+    swell_dir: [330, 90]
+    wind_offshore: [160, 250]
+    wind_ok: [100, 300]
+    tide: none
+    min_wave_m: 0.6
+    min_period_s: 4
+    bottom: Sand mit Steinen
+    confidence: medium
+    notes: Am Yachthafen, Welle an der Ostseite der Mole. Nur Windsee ab ~5–6 Bft aus N–NO (wannasurf).
+
+  - id: dk_hvide_sande
+    name: Hvide Sande (DK)
+    region: daenemark_westkueste
+    country: DK
+    lat: 56.008
+    lon: 8.121
+    facing: 270
+    swell_dir: [220, 330]
+    wind_offshore: [45, 135]
+    wind_ok: [0, 180]
+    tide: low
+    min_wave_m: 0.7
+    min_period_s: 6
+    bottom: Sand, Molen
+    confidence: medium
+    notes: Beachbreak an den Molen, Molen bieten etwas Windschutz.
+
+  - id: dk_fjaltring
+    name: Fjaltring (DK)
+    region: daenemark_westkueste
+    country: DK
+    lat: 56.478
+    lon: 8.118
+    facing: 275
+    swell_dir: [230, 340]
+    wind_offshore: [45, 135]
+    wind_ok: [0, 180]
+    tide: low
+    min_wave_m: 0.7
+    min_period_s: 6
+    confidence: low
+    notes: Ruhiger Beachbreak mit Sandbänken und Buhnen.
+
+  - id: dk_trans_kirke
+    name: Trans Kirke (DK)
+    region: daenemark_westkueste
+    country: DK
+    lat: 56.508
+    lon: 8.117
+    facing: 275
+    swell_dir: [230, 340]
+    wind_offshore: [45, 135]
+    wind_ok: [0, 180]
+    tide: low
+    min_wave_m: 0.7
+    min_period_s: 6
+    confidence: low
+    notes: Beachbreak unterhalb der Kirche auf der Klippe.
+
+  - id: dk_vorupoer
+    name: Nørre Vorupør (DK)
+    region: daenemark_thy
+    country: DK
+    lat: 56.955
+    lon: 8.362
+    facing: 290
+    swell_dir: [240, 350]
+    wind_offshore: [70, 160]
+    wind_ok: [20, 200]
+    tide: low
+    min_wave_m: 0.7
+    min_period_s: 6
+    bottom: Sand, Mole
+    confidence: medium
+    notes: Beachbreak an der Mole, bei Südwind etwas geschützt.
+
+  - id: dk_boegsted_rende
+    name: Bøgsted Rende (DK)
+    region: daenemark_thy
+    country: DK
+    lat: 57.003
+    lon: 8.418
+    facing: 300
+    swell_dir: [250, 360]
+    wind_offshore: [90, 180]
+    wind_ok: [30, 220]
+    tide: low
+    min_wave_m: 0.8
+    min_period_s: 6
+    confidence: low
+    notes: Riff/Beachbreak zwischen Vorupør und Klitmøller, wenig Leute.
+
+  - id: dk_bunkers
+    name: Bunkers / Nystrup (DK)
+    region: daenemark_thy
+    country: DK
+    lat: 57.022
+    lon: 8.462
+    facing: 305
+    swell_dir: [250, 360]
+    wind_offshore: [100, 190]
+    wind_ok: [40, 230]
+    tide: low
+    min_wave_m: 0.8
+    min_period_s: 6
+    bottom: Sand, kleiner Pointbreak im Norden
+    confidence: medium
+    notes: Über Nystrup Camping, kurzer Weg über die Dünen. Weniger voll als die Bucht.
+
+  - id: dk_klitmoeller_reef
+    name: Klitmøller – The Reef (DK)
+    region: daenemark_thy
+    country: DK
+    lat: 57.041
+    lon: 8.486
+    facing: 315
+    swell_dir: [260, 20]
+    wind_offshore: [110, 200]
+    wind_ok: [60, 250]
+    tide: low
+    min_wave_m: 1.0
+    min_period_s: 7
+    bottom: Kalkriff mit scharfen Muscheln
+    hazards: Scharfes Riff, Steine, Strömung an der Landspitze
+    confidence: medium
+    notes: Hauptspot vor dem NASA-Clubhaus, fängt die größten Wellen.
+
+  - id: dk_klitmoeller_bay
+    name: Klitmøller – Bay / Point Perfect (DK)
+    region: daenemark_thy
+    country: DK
+    lat: 57.045
+    lon: 8.496
+    facing: 330
+    swell_dir: [270, 30]
+    wind_offshore: [120, 220]
+    wind_ok: [60, 260]
+    tide: low
+    min_wave_m: 0.8
+    min_period_s: 6
+    bottom: Riff und Sand, kleine Mole
+    hazards: Crowd
+    confidence: medium
+    notes: Kompakte Wellen an der kleinen Mole, bei Südwind geschützt.
+
+favorites:
+  - poel_timmendorf
+  - dazendorf
+  - weissenhaeuser_strand
+  - lippe
+  - fehmarn_suedstrand
+  - sylt_brandenburger
+  - dk_hvide_sande
+  - dk_fjaltring
+  - dk_trans_kirke
+  - dk_vorupoer
+  - dk_boegsted_rende
+  - dk_bunkers
+  - dk_klitmoeller_reef
+  - dk_klitmoeller_bay

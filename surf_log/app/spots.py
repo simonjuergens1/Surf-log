@@ -25,7 +25,10 @@ KMH_PER_KN = 1.852
 def region_label(r: str | None) -> str | None:
     if not r:
         return None
-    return "Nordsee" if r.startswith("nordsee") else "Ostsee" if r.startswith("ostsee") else r
+    for prefix, label in (("nordsee", "Nordsee"), ("ostsee", "Ostsee"), ("daenemark", "Dänemark")):
+        if r.startswith(prefix):
+            return label
+    return r
 
 
 def seed() -> int:
@@ -41,13 +44,22 @@ def seed() -> int:
         prof = {k: s.get(k, defaults.get(k)) for k in PROFILE_KEYS if s.get(k, defaults.get(k)) is not None}
         prof["region_detail"] = s.get("region")
         db.execute(
-            "INSERT INTO spots (name, lat, lon, region, notes, slug, drive_min, profile_json) VALUES (?,?,?,?,?,?,?,?)",
+            "INSERT INTO spots (name, lat, lon, region, notes, slug, drive_min, profile_json, country) "
+            "VALUES (?,?,?,?,?,?,?,?,?)",
             (s["name"], s["lat"], s["lon"], region_label(s.get("region")), s.get("notes"),
-             s["id"], s.get("drive_min_from_hamburg"), json.dumps(prof, ensure_ascii=False)),
+             s["id"], s.get("drive_min_from_hamburg"), json.dumps(prof, ensure_ascii=False),
+             s.get("country", "DE")),
         )
         added += 1
     if added:
         log.info("%d Spots aus spots.yaml angelegt", added)
+    # Favoriten nur einmal pro Liste setzen, damit spätere Änderungen in der App bleiben
+    favs = data.get("favorites") or []
+    key = "favorites_seeded:" + ",".join(favs)
+    if favs and not db.meta_get(key):
+        for slug in favs:
+            db.execute("UPDATE spots SET favorite = 1 WHERE slug = ?", (slug,))
+        db.meta_set(key, "1")
     return added
 
 

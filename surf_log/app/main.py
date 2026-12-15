@@ -2,7 +2,10 @@
 from __future__ import annotations
 
 import asyncio
+import base64
 import json
+import os
+import uuid
 import logging
 import time
 from contextlib import asynccontextmanager
@@ -11,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -30,8 +33,31 @@ class SpotIn(BaseModel):
     lat: float = Field(ge=-90, le=90)
     lon: float = Field(ge=-180, le=180)
     region: str | None = None
+    country: str | None = None
     notes: str | None = None
     active: bool = True
+    favorite: bool = False
+    profile: dict[str, Any] | None = None
+
+
+class SpotPatch(BaseModel):
+    name: str | None = None
+    lat: float | None = Field(default=None, ge=-90, le=90)
+    lon: float | None = Field(default=None, ge=-180, le=180)
+    region: str | None = None
+    country: str | None = None
+    notes: str | None = None
+    active: bool | None = None
+    favorite: bool | None = None
+    profile: dict[str, Any] | None = None
+
+
+class NoteIn(BaseModel):
+    text: str = Field(min_length=1)
+
+
+class PhotoIn(BaseModel):
+    data: str  # data URL oder base64 (JPEG/PNG/WebP), im Browser bereits verkleinert
 
 
 class SessionIn(BaseModel):
@@ -113,8 +139,8 @@ def _fmt_window(spot: dict, w: dict) -> str:
     if p.get("match_start"):
         ms = om.parse_local(p["match_start"])
         ref = f" – ähnlich wie deine {p['match_rating']}★-Session vom {ms:%d.%m.%Y}"
-    cond = (f"{p.get('wave_height') or 0:.1f} m @ {p.get('wave_period') or 0:.0f} s, "
-            f"Wind {p.get('wind_speed') or 0:.0f} kn")
+    cond = (f"{p.get('wave_height') or 0:.1f} m @ {p.get('wave_period') or 0:.0f} s".replace(".", ",")
+            + f", Wind {p.get('wind_speed') or 0:.0f} kn")
     return f"{spot['name']}: {WEEKDAYS[s.weekday()]} {s:%d.%m.} {s:%H}–{e:%H} Uhr ({cond}, {round(w['score']*100)} %){ref}"
 
 
@@ -205,30 +231,69 @@ app = FastAPI(title="Surf-Log", lifespan=lifespan)
 
 # ---------------------------------------------------------------- spots
 
+def _spot_out(o: dict[str, Any]) -> dict[str, Any]:
+    o = dict(o)
+    o["profile"] = spotlib.profile(o)
+    o.pop("profile_json", None)
+    o["favorite"] = bool(o.get("favorite"))
+    o["active"] = bool(o.get("active"))
+    return o
+
+
 @app.get("/api/spots")
 def list_spots():
-    out = db.rows("SELECT p.*, COUNT(s.id) AS sessions, ROUND(AVG(s.rating), 1) AS avg_rating "
-                  "FROM spots p LEFT JOIN sessions s ON s.spot_id = p.id GROUP BY p.id ORDER BY p.region DESC, p.name")
-    for o in out:
-        o["profile"] = spotlib.profile(o)
-        o.pop("profile_json", None)
-    return out
+    out = db.rows("SELECT p.*, COUNT(s.id) AS sessions, ROUND(AVG(s.rating), 1) AS avg_rating, "
+                  "MAX(s.start) AS last_session, "
+                  "(SELECT COUNT(*) FROM spot_notes n WHERE n.spot_id = p.id) AS note_count "
+                  "FROM spots p LEFT JOIN sessions s ON s.spot_id = p.id GROUP BY p.id "
+                  "ORDER BY p.favorite DESC, p.region, p.name")
+    return [_spot_out(o) for o in out]
+
+
+@app.get("/api/spots/{spot_id}")
+def spot_detail(spot_id: int):
+    s = _spot_out(_spot(spot_id))
+    s["notes_list"] = db.rows("SELECT * FROM spot_notes WHERE spot_id = ? ORDER BY created_at DESC", (spot_id,))
+    s["sessions_list"] = [_with_photos(db.session_out(r)) for r in db.rows(
+        "SELECT s.*, p.name AS spot FROM sessions s JOIN spots p ON p.id = s.spot_id "
+        "WHERE s.spot_id = ? ORDER BY s.start DESC LIMIT 50", (spot_id,))]
+    s["photos"] = [r["id"] for r in db.rows("SELECT id FROM photos WHERE spot_id = ? ORDER BY id DESC", (spot_id,))]
+    return s
+
+
+def _save_spot(spot_id: int | None, data: dict[str, Any]) -> int:
+    if "profile" in data:
+        prof = spotlib.profile(_spot(spot_id)) if spot_id else {}
+        prof.update({k: v for k, v in (data.pop("profile") or {}).items()})
+        data["profile_json"] = json.dumps(prof, ensure_ascii=False)
+    for b in ("active", "favorite"):
+        if b in data and data[b] is not None:
+            data[b] = int(data[b])
+    if spot_id is None:
+        cols = ", ".join(data)
+        return db.execute(f"INSERT INTO spots ({cols}) VALUES ({', '.join('?' * len(data))})",
+                          tuple(data.values()))
+    if data:
+        db.execute(f"UPDATE spots SET {', '.join(f'{k} = ?' for k in data)} WHERE id = ?",
+                   tuple(data.values()) + (spot_id,))
+    if {"lat", "lon", "profile_json"} & data.keys():
+        _forecast_cache.pop(spot_id, None)
+    return spot_id
 
 
 @app.post("/api/spots", status_code=201)
 def create_spot(s: SpotIn):
-    sid = db.execute("INSERT INTO spots (name, lat, lon, region, notes, active) VALUES (?,?,?,?,?,?)",
-                     (s.name, s.lat, s.lon, s.region, s.notes, int(s.active)))
-    return _spot(sid)
+    if db.row("SELECT id FROM spots WHERE name = ?", (s.name,)):
+        raise HTTPException(409, "Ein Spot mit diesem Namen existiert schon")
+    return _spot_out(_spot(_save_spot(None, s.model_dump())))
 
 
 @app.put("/api/spots/{spot_id}")
-def update_spot(spot_id: int, s: SpotIn):
+@app.patch("/api/spots/{spot_id}")
+def update_spot(spot_id: int, s: SpotPatch):
     _spot(spot_id)
-    db.execute("UPDATE spots SET name=?, lat=?, lon=?, region=?, notes=?, active=? WHERE id=?",
-               (s.name, s.lat, s.lon, s.region, s.notes, int(s.active), spot_id))
-    _forecast_cache.pop(spot_id, None)
-    return _spot(spot_id)
+    _save_spot(spot_id, s.model_dump(exclude_unset=True))
+    return _spot_out(_spot(spot_id))
 
 
 @app.delete("/api/spots/{spot_id}", status_code=204)
@@ -237,6 +302,80 @@ def delete_spot(spot_id: int):
     if n:
         raise HTTPException(409, f"Spot hat {n} Sessions – stattdessen deaktivieren")
     db.execute("DELETE FROM spots WHERE id = ?", (spot_id,))
+
+
+@app.post("/api/spots/{spot_id}/notes", status_code=201)
+def add_note(spot_id: int, n: NoteIn):
+    _spot(spot_id)
+    nid = db.execute("INSERT INTO spot_notes (spot_id, text) VALUES (?, ?)", (spot_id, n.text.strip()))
+    return db.row("SELECT * FROM spot_notes WHERE id = ?", (nid,))
+
+
+@app.delete("/api/notes/{note_id}", status_code=204)
+def delete_note(note_id: int):
+    db.execute("DELETE FROM spot_notes WHERE id = ?", (note_id,))
+
+
+# ---------------------------------------------------------------- photos
+
+PHOTO_DIR = Path(os.path.dirname(db.DB_PATH) or ".") / "photos"
+MAX_PHOTO = 8 * 1024 * 1024
+MIME = {b"\xff\xd8\xff": ("jpg", "image/jpeg"), b"\x89PN": ("png", "image/png"), b"RIF": ("webp", "image/webp")}
+
+
+def _store_photo(data: str, *, session_id: int | None = None, spot_id: int | None = None) -> int:
+    raw = data.split(",", 1)[1] if data.startswith("data:") else data
+    try:
+        blob = base64.b64decode(raw, validate=True)
+    except Exception:  # noqa: BLE001
+        raise HTTPException(422, "Bild konnte nicht gelesen werden")
+    if len(blob) > MAX_PHOTO:
+        raise HTTPException(413, "Bild zu groß (max. 8 MB)")
+    kind = next((v for k, v in MIME.items() if blob.startswith(k)), None)
+    if not kind:
+        raise HTTPException(415, "Nur JPEG, PNG oder WebP")
+    PHOTO_DIR.mkdir(parents=True, exist_ok=True)
+    name = f"{uuid.uuid4().hex}.{kind[0]}"
+    (PHOTO_DIR / name).write_bytes(blob)
+    return db.execute("INSERT INTO photos (session_id, spot_id, filename) VALUES (?, ?, ?)",
+                      (session_id, spot_id, name))
+
+
+def _with_photos(s: dict[str, Any]) -> dict[str, Any]:
+    s["photos"] = [r["id"] for r in db.rows("SELECT id FROM photos WHERE session_id = ? ORDER BY id", (s["id"],))]
+    return s
+
+
+@app.post("/api/sessions/{session_id}/photos", status_code=201)
+def add_session_photo(session_id: int, p: PhotoIn):
+    if not db.row("SELECT id FROM sessions WHERE id = ?", (session_id,)):
+        raise HTTPException(404, "Session nicht gefunden")
+    return {"id": _store_photo(p.data, session_id=session_id)}
+
+
+@app.post("/api/spots/{spot_id}/photos", status_code=201)
+def add_spot_photo(spot_id: int, p: PhotoIn):
+    _spot(spot_id)
+    return {"id": _store_photo(p.data, spot_id=spot_id)}
+
+
+@app.get("/api/photos/{photo_id}")
+def get_photo(photo_id: int):
+    r = db.row("SELECT filename FROM photos WHERE id = ?", (photo_id,))
+    if not r or not (PHOTO_DIR / r["filename"]).exists():
+        raise HTTPException(404, "Foto nicht gefunden")
+    ext = r["filename"].rsplit(".", 1)[-1]
+    mime = {"jpg": "image/jpeg", "png": "image/png", "webp": "image/webp"}[ext]
+    return FileResponse(PHOTO_DIR / r["filename"], media_type=mime,
+                        headers={"Cache-Control": "private, max-age=31536000, immutable"})
+
+
+@app.delete("/api/photos/{photo_id}", status_code=204)
+def delete_photo(photo_id: int):
+    r = db.row("SELECT filename FROM photos WHERE id = ?", (photo_id,))
+    if r:
+        (PHOTO_DIR / r["filename"]).unlink(missing_ok=True)
+        db.execute("DELETE FROM photos WHERE id = ?", (photo_id,))
 
 
 # ---------------------------------------------------------------- sessions
@@ -249,7 +388,7 @@ def list_sessions(spot_id: int | None = None, limit: int = 200):
         q += " WHERE s.spot_id = ?"
         args = (spot_id,)
     q += " ORDER BY s.start DESC LIMIT ?"
-    return [db.session_out(r) for r in db.rows(q, args + (limit,))]
+    return [_with_photos(db.session_out(r)) for r in db.rows(q, args + (limit,))]
 
 
 @app.post("/api/sessions", status_code=201)
@@ -274,7 +413,7 @@ async def create_session(s: SessionIn):
     out = db.session_out(db.row("SELECT s.*, p.name AS spot FROM sessions s JOIN spots p "
                                 "ON p.id = s.spot_id WHERE s.id = ?", (sid,)))
     out["warning"] = warning
-    return out
+    return _with_photos(out)
 
 
 @app.patch("/api/sessions/{session_id}")
@@ -288,7 +427,18 @@ async def patch_session(session_id: int, p: SessionPatch):
                    tuple(changes.values()) + (session_id,))
     if {"start", "end", "spot_id"} & changes.keys():
         await _fill_conditions(session_id)
-    return db.session_out(db.row("SELECT * FROM sessions WHERE id = ?", (session_id,)))
+    return _with_photos(db.session_out(db.row(
+        "SELECT s.*, p.name AS spot FROM sessions s JOIN spots p ON p.id = s.spot_id WHERE s.id = ?",
+        (session_id,))))
+
+
+@app.get("/api/sessions/{session_id}")
+def get_session(session_id: int):
+    r = db.row("SELECT s.*, p.name AS spot FROM sessions s JOIN spots p ON p.id = s.spot_id WHERE s.id = ?",
+               (session_id,))
+    if not r:
+        raise HTTPException(404, "Session nicht gefunden")
+    return _with_photos(db.session_out(r))
 
 
 @app.post("/api/sessions/{session_id}/refresh")
@@ -300,6 +450,8 @@ async def refresh_session(session_id: int):
 
 @app.delete("/api/sessions/{session_id}", status_code=204)
 def delete_session(session_id: int):
+    for r in db.rows("SELECT id FROM photos WHERE session_id = ?", (session_id,)):
+        delete_photo(r["id"])
     db.execute("DELETE FROM sessions WHERE id = ?", (session_id,))
 
 
@@ -308,6 +460,37 @@ def delete_session(session_id: int):
 @app.get("/api/forecast/{spot_id}")
 async def forecast(spot_id: int, force: bool = False):
     return await scored_forecast(_spot(spot_id), force)
+
+
+def _daily_summary(res: dict[str, Any], days: int = 4) -> list[dict[str, Any]]:
+    day_hours = matching.daylight_filter(res["hourly"], res["daylight"])
+    out: dict[str, dict[str, Any]] = {}
+    for h in day_hours:
+        d = h["time"][:10]
+        cur = out.setdefault(d, {"date": d, "potential": 0.0, "score": 0.0, "best": None})
+        if (h.get("potential") or 0) >= cur["potential"]:
+            cur["potential"] = h.get("potential") or 0.0
+            cur["best"] = {k: h.get(k) for k in ("time", "wave_height", "wave_period", "wave_direction",
+                                                  "wind_speed", "wind_direction")}
+        cur["score"] = max(cur["score"], h.get("score") or 0.0)
+    return list(out.values())[:days]
+
+
+@app.get("/api/overview")
+async def overview():
+    favs = []
+    for spot in db.rows("SELECT * FROM spots WHERE favorite = 1 AND active = 1 ORDER BY name"):
+        item = _spot_out(spot)
+        try:
+            item["days"] = _daily_summary(await scored_forecast(spot))
+        except Exception as e:  # noqa: BLE001
+            item["days"], item["error"] = [], str(e)
+        favs.append(item)
+    stats = db.row("SELECT COUNT(*) AS sessions, ROUND(AVG(rating), 1) AS avg_rating, "
+                   "ROUND(SUM((julianday(end) - julianday(start)) * 24), 1) AS hours FROM sessions") or {}
+    year = om.now_local().year
+    stats["sessions_year"] = db.row("SELECT COUNT(*) AS n FROM sessions WHERE start >= ?", (f"{year}-01-01",))["n"]
+    return {"favorites": favs, "alerts": await collect_alerts(), "stats": stats}
 
 
 @app.get("/api/alerts")
@@ -325,8 +508,9 @@ async def check(notify: bool = False):
 
 @app.get("/api/export")
 def export():
-    return {"spots": db.rows("SELECT * FROM spots"),
-            "sessions": [db.session_out(r) for r in db.rows("SELECT * FROM sessions")]}
+    return {"spots": [_spot_out(r) for r in db.rows("SELECT * FROM spots")],
+            "spot_notes": db.rows("SELECT * FROM spot_notes"),
+            "sessions": [_with_photos(db.session_out(r)) for r in db.rows("SELECT * FROM sessions")]}
 
 
 @app.get("/api/config")

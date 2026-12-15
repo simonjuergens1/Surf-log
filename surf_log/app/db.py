@@ -23,6 +23,8 @@ CREATE TABLE IF NOT EXISTS spots (
     slug        TEXT UNIQUE,       -- id aus spots.yaml
     drive_min   INTEGER,           -- Fahrzeit ab Hamburg
     profile_json TEXT,             -- swell_dir, wind_offshore, wind_ok, min_wave_m, ...
+    favorite    INTEGER NOT NULL DEFAULT 0,
+    country     TEXT,
     active      INTEGER NOT NULL DEFAULT 1,
     created_at  TEXT NOT NULL DEFAULT (datetime('now'))
 );
@@ -52,6 +54,27 @@ CREATE TABLE IF NOT EXISTS sessions (
     air_temp          REAL,
     conditions_json   TEXT,        -- stuendliche Rohdaten
     created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS photos (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    session_id  INTEGER REFERENCES sessions(id) ON DELETE CASCADE,
+    spot_id     INTEGER REFERENCES spots(id) ON DELETE CASCADE,
+    filename    TEXT NOT NULL,
+    created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- eigene Erfahrungen / Notizen zu einem Spot (europaweit)
+CREATE TABLE IF NOT EXISTS spot_notes (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    spot_id     INTEGER NOT NULL REFERENCES spots(id) ON DELETE CASCADE,
+    text        TEXT NOT NULL,
+    created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS meta (
+    key   TEXT PRIMARY KEY,
+    value TEXT
 );
 
 CREATE TABLE IF NOT EXISTS alerts_sent (
@@ -89,9 +112,30 @@ def tx() -> Iterator[sqlite3.Connection]:
         con.close()
 
 
+# columns added after v0.2 (ALTER TABLE for existing databases)
+MIGRATIONS = {
+    "spots": {"favorite": "INTEGER NOT NULL DEFAULT 0", "country": "TEXT"},
+}
+
+
 def init() -> None:
     with tx() as con:
+        for table, cols in MIGRATIONS.items():
+            have = {r[1] for r in con.execute(f"PRAGMA table_info({table})")}
+            if have:  # table exists already
+                for col, decl in cols.items():
+                    if col not in have:
+                        con.execute(f"ALTER TABLE {table} ADD COLUMN {col} {decl}")
         con.executescript(SCHEMA)
+
+
+def meta_get(key: str) -> str | None:
+    r = row("SELECT value FROM meta WHERE key = ?", (key,))
+    return r["value"] if r else None
+
+
+def meta_set(key: str, value: str) -> None:
+    execute("INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)", (key, value))
 
 
 def rows(sql: str, args: tuple = ()) -> list[dict[str, Any]]:
