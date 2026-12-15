@@ -1,0 +1,36 @@
+# Surf-Log
+
+Persönliches Surf-Logbuch als Home-Assistant-App (später auch als eigene Website nutzbar).
+
+- **Sessions loggen** (Spot, Zeit, Dauer, Board, Notiz, 1–5★). Die Bedingungen im Sessionfenster
+  (Welle, Swell, Windsee, Wind, Böen, Wasserstand inkl. Gezeit, Wasser-/Lufttemperatur) holt die App
+  automatisch von [Open-Meteo](https://open-meteo.com) (Marine- + Wetter-API).
+- **Vorhersage-Matching**: Jede Vorhersagestunde (bei Tageslicht) wird mit deinen Sessions ab 4★ am
+  selben Spot verglichen (Wellenhöhe, Periode, Richtung, Windstärke, Windrichtung). Ähnelt sie eher einer
+  schlechten Session (≤2★), wird der Wert gedämpft.
+- **Push**: Täglich zur `alert_hour` gibt es eine Benachrichtigung pro Spot und Tag mit passendem Fenster.
+- **HA-Sensoren**: `sensor.surf_alerts` (Fenster als Attribut) und `sensor.surf_sessions`.
+- **UI**: eigene Seite in der HA-Seitenleiste („Surf“), mobil optimiert.
+
+## Installation (Home Assistant)
+
+Einstellungen → Apps → App-Store → ⋮ → Repositories → `https://github.com/simonjuergens1/surf-log`
+hinzufügen, dann „Surf-Log“ installieren und starten.
+
+## API (für eine spätere Website)
+
+| Methode | Pfad | Zweck |
+|---|---|---|
+| GET/POST | `/api/spots` | Spots |
+| PUT/DELETE | `/api/spots/{id}` | Spot ändern / löschen |
+| GET/POST | `/api/sessions` | Sessions (POST lädt Bedingungen) |
+| PATCH/DELETE | `/api/sessions/{id}` | Bewertung usw. ändern |
+| POST | `/api/sessions/{id}/refresh` | Bedingungen neu laden |
+| GET | `/api/forecast/{spot_id}` | Stündliche Vorhersage mit Ähnlichkeit |
+| GET | `/api/alerts` | Passende Zeitfenster aller Spots |
+| POST | `/api/check?notify=true` | Sofort prüfen (+ Push) |
+| GET | `/api/export` | Alles als JSON |
+
+Daten liegen in SQLite (`/data/surf.db`) und sind im HA-Backup enthalten.
+
+Wetterdaten: Open-Meteo.com (CC BY 4.0) mit Modellen von DWD, ECMWF und Météo-France.

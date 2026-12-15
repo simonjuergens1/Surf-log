@@ -1,0 +1,114 @@
+"""SQLite storage for spots, sessions and sent alerts.
+
+Plain sqlite3 so the same file can later back a standalone website.
+"""
+from __future__ import annotations
+
+import json
+import os
+import sqlite3
+from contextlib import contextmanager
+from typing import Any, Iterator
+
+DB_PATH = os.environ.get("SURF_DB", "/data/surf.db")
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS spots (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    name        TEXT NOT NULL UNIQUE,
+    lat         REAL NOT NULL,
+    lon         REAL NOT NULL,
+    region      TEXT,              -- z. B. Nordsee / Ostsee
+    notes       TEXT,
+    active      INTEGER NOT NULL DEFAULT 1,
+    created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS sessions (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    spot_id     INTEGER NOT NULL REFERENCES spots(id) ON DELETE CASCADE,
+    start       TEXT NOT NULL,     -- lokale Zeit Europe/Berlin, ISO 'YYYY-MM-DDTHH:MM'
+    end         TEXT NOT NULL,
+    rating      INTEGER CHECK (rating BETWEEN 1 AND 5),
+    board       TEXT,
+    notes       TEXT,
+    -- gemittelte Bedingungen im Sessionfenster (aus Open-Meteo)
+    wave_height       REAL,
+    wave_period       REAL,
+    wave_direction    REAL,
+    swell_height      REAL,
+    swell_period      REAL,
+    swell_direction   REAL,
+    wind_wave_height  REAL,
+    wind_speed        REAL,        -- Knoten
+    wind_gusts        REAL,        -- Knoten
+    wind_direction    REAL,
+    sea_level         REAL,        -- m ueber MSL, inkl. Gezeit (an Kueste grob)
+    sea_level_trend   TEXT,        -- steigend / fallend / gleich
+    water_temp        REAL,
+    air_temp          REAL,
+    conditions_json   TEXT,        -- stuendliche Rohdaten
+    created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS alerts_sent (
+    spot_id     INTEGER NOT NULL,
+    day         TEXT NOT NULL,
+    score       REAL NOT NULL,
+    sent_at     TEXT NOT NULL DEFAULT (datetime('now')),
+    PRIMARY KEY (spot_id, day)
+);
+"""
+
+CONDITION_FIELDS = [
+    "wave_height", "wave_period", "wave_direction",
+    "swell_height", "swell_period", "swell_direction",
+    "wind_wave_height", "wind_speed", "wind_gusts", "wind_direction",
+    "sea_level", "sea_level_trend", "water_temp", "air_temp",
+]
+
+
+def connect() -> sqlite3.Connection:
+    os.makedirs(os.path.dirname(DB_PATH) or ".", exist_ok=True)
+    con = sqlite3.connect(DB_PATH)
+    con.row_factory = sqlite3.Row
+    con.execute("PRAGMA foreign_keys = ON")
+    return con
+
+
+@contextmanager
+def tx() -> Iterator[sqlite3.Connection]:
+    con = connect()
+    try:
+        yield con
+        con.commit()
+    finally:
+        con.close()
+
+
+def init() -> None:
+    with tx() as con:
+        con.executescript(SCHEMA)
+
+
+def rows(sql: str, args: tuple = ()) -> list[dict[str, Any]]:
+    with tx() as con:
+        return [dict(r) for r in con.execute(sql, args).fetchall()]
+
+
+def row(sql: str, args: tuple = ()) -> dict[str, Any] | None:
+    r = rows(sql, args)
+    return r[0] if r else None
+
+
+def execute(sql: str, args: tuple = ()) -> int:
+    with tx() as con:
+        cur = con.execute(sql, args)
+        return cur.lastrowid
+
+
+def session_out(s: dict[str, Any]) -> dict[str, Any]:
+    s = dict(s)
+    raw = s.pop("conditions_json", None)
+    s["hourly"] = json.loads(raw) if raw else None
+    return s
