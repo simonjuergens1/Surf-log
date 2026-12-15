@@ -513,21 +513,22 @@ spots:
 
   # ---------------------------------------------------------------- SIMONS FAVORITEN (ergänzt 2026-12-15)
   # Positionen grob (±500 m) – in der App auf der Karte prüfen und ggf. verschieben.
-  - id: poel_timmendorf
-    name: Timmendorf (Poel)
-    region: ostsee_wismarer_bucht
+  - id: timmendorfer_strand
+    name: Timmendorfer Strand
+    region: ostsee_luebecker_bucht
     country: DE
-    lat: 53.993
-    lon: 11.374
-    facing: 260
-    swell_dir: [220, 320]
-    wind_offshore: [40, 130]
-    wind_ok: [0, 180]
+    lat: 53.994
+    lon: 10.788
+    facing: 110
+    swell_dir: [30, 140]
+    wind_offshore: [210, 300]
+    wind_ok: [170, 340]
     tide: none
     min_wave_m: 0.5
     min_period_s: 4
+    bottom: Sand, Seebrücken
     confidence: low
-    notes: Ostsee-Windsee bei starkem W–NW-Wind, Strand am Hafen Timmendorf.
+    notes: Lübecker Bucht, läuft nur mit Windsee bei starkem NO–O-Wind; an den Seebrücken bilden sich Peaks.
 
   - id: dazendorf
     name: Dazendorf
@@ -698,7 +699,7 @@ spots:
     notes: Kompakte Wellen an der kleinen Mole, bei Südwind geschützt.
 
 favorites:
-  - poel_timmendorf
+  - timmendorfer_strand
   - dazendorf
   - weissenhaeuser_strand
   - lippe
