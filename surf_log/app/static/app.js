@@ -129,7 +129,12 @@ function renderMap() {
   if (!map) {
     map = L.map('map', { zoomControl: false }).setView([55.2, 9.5], 6);
     setTimeout(() => { const f = spots.filter((s) => s.favorite); if (f.length) map.fitBounds(f.map((s) => [s.lat, s.lon]), { padding: [40, 40] }); }, 80);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© OpenStreetMap' }).addTo(map);
+    // CARTO-Basiskarten (OSM-Daten). tile.openstreetmap.org blockt Aufrufe aus dem HA-Ingress (kein Referer).
+    const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+    L.tileLayer(`https://{s}.basemaps.cartocdn.com/${dark ? 'dark_all' : 'rastertiles/voyager'}/{z}/{x}/{y}{r}.png`, {
+      maxZoom: 19, subdomains: 'abcd', referrerPolicy: 'strict-origin-when-cross-origin',
+      attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> · © <a href="https://carto.com/attributions" target="_blank">CARTO</a>',
+    }).addTo(map);
     L.control.zoom({ position: 'bottomleft' }).addTo(map);
     layer = L.layerGroup().addTo(map);
     map.on('click', (e) => {
