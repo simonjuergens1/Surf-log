@@ -560,6 +560,22 @@ async def tile(z: int, x: int, y: int):
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
 
+def _asset_version() -> str:
+    import hashlib
+    h = hashlib.sha1()
+    for f in sorted(STATIC.glob("*.*")):
+        h.update(f.read_bytes())
+    return h.hexdigest()[:10]
+
+
+ASSET_V = _asset_version()
+
+
 @app.get("/")
 def index():
-    return FileResponse(STATIC / "index.html")
+    # Versionsparameter an CSS/JS hängen, damit die HA-App (iOS-WebView) keine alten Dateien nutzt
+    html = (STATIC / "index.html").read_text()
+    for name in ("app.js", "app.css"):
+        html = html.replace(f"static/{name}", f"static/{name}?v={ASSET_V}")
+    return Response(html, media_type="text/html",
+                    headers={"Cache-Control": "no-cache, no-store, must-revalidate"})
