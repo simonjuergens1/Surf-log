@@ -86,6 +86,7 @@ h2.sec { font-size: 13px; text-transform: uppercase; letter-spacing: .6px; color
 .mk.own { background: #7b61ff; }
 .mk.fav { width: 26px; height: 26px; background: var(--gold); display: grid; place-items: center; color: #fff; font-size: 15px; line-height: 1; }
 .leaflet-tooltip { font-weight: 600; }
+@media (prefers-color-scheme: dark) { .tiles { filter: invert(1) hue-rotate(180deg) brightness(.9) contrast(.9); } }
 
 /* lists */
 .searchbar { display: flex; gap: 8px; margin: 4px 0 12px; }

@@ -518,6 +518,43 @@ def config():
     return ha.options()
 
 
+# ---------------------------------------------------------------- map tiles
+# Kartenkacheln über den Server holen und zwischenspeichern: der OSM-Tile-Server verlangt einen
+# eindeutigen User-Agent und blockt Browser-Aufrufe aus dem HA-Ingress (kein Referer).
+TILE_DIR = Path(os.path.dirname(db.DB_PATH) or ".") / "tiles"
+TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+TILE_UA = "SurfLog-HomeAssistant-App/0.3 (private, non-commercial; +https://github.com/simonjuergens1/Surf-log)"
+TILE_MAX_AGE = 14 * 86400
+_tile_client: Any = None
+
+
+@app.get("/api/tiles/{z}/{x}/{y}.png")
+async def tile(z: int, x: int, y: int):
+    global _tile_client
+    if not (0 <= z <= 19 and 0 <= x < 2 ** z and 0 <= y < 2 ** z):
+        raise HTTPException(404)
+    path = TILE_DIR / str(z) / str(x) / f"{y}.png"
+    if path.exists() and time.time() - path.stat().st_mtime < TILE_MAX_AGE:
+        data = path.read_bytes()
+    else:
+        import httpx
+        if _tile_client is None:
+            _tile_client = httpx.AsyncClient(headers={"User-Agent": TILE_UA}, timeout=15)
+        try:
+            r = await _tile_client.get(TILE_URL.format(z=z, x=x, y=y))
+            r.raise_for_status()
+            data = r.content
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
+        except Exception as e:  # noqa: BLE001
+            if path.exists():
+                data = path.read_bytes()  # alte Kachel besser als keine
+            else:
+                log.warning("Kachel %s/%s/%s: %s", z, x, y, e)
+                raise HTTPException(502, "Kachel nicht verfügbar")
+    return Response(data, media_type="image/png", headers={"Cache-Control": "private, max-age=604800"})
+
+
 # ---------------------------------------------------------------- UI
 
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
